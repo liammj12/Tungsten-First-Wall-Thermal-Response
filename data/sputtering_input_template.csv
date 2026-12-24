@@ -1,0 +1,4 @@
+material,target_mean_atomic_molar_mass_kg_mol,density_kg_m3,incident_species,ion_energy_eV,incidence_angle_deg,ion_heat_flux_W_m2,sputtering_yield_atoms_per_ion,surface_temperature_C,source_doi_or_url,notes
+W,0.18384,19250,D,,,,,,,
+W-ZrC,,,,,,,,,,Must derive mean target atomic molar mass from composition; do not reuse pure-W value.
+W-Y2O3,,,,,,,,,,Must derive mean target atomic molar mass from composition; do not reuse pure-W value.

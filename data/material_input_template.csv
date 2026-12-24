@@ -1,0 +1,23 @@
+material,temperature_C,material_grade_and_processing,quantity,value,unit,source_doi_or_url,source_page_or_table,uncertainty,validity_range,notes
+W,20,REPLACE_WITH_GRADE,Youngs_modulus, ,GPa,,,,,
+W,20,REPLACE_WITH_GRADE,Poissons_ratio, ,dimensionless,,,,,
+W,20,REPLACE_WITH_GRADE,thermal_expansion, ,1/K,,,,,
+W,20,REPLACE_WITH_GRADE,yield_strength, ,MPa,,,,,
+W,20,REPLACE_WITH_GRADE,sigma_f_prime, ,MPa,,,,,
+W,20,REPLACE_WITH_GRADE,b, ,dimensionless,,,,,
+W,20,REPLACE_WITH_GRADE,epsilon_f_prime, ,dimensionless,,,,,
+W,20,REPLACE_WITH_GRADE,c, ,dimensionless,,,,,
+W,20,REPLACE_WITH_GRADE,neutron_displacement_cross_section_group_1, ,m2,,,,,State NRT or arc-dpa and threshold displacement energy
+W,20,REPLACE_WITH_GRADE,sputtering_yield_D_100eV, ,atoms/ion,,,,,State incidence angle and surface condition
+W-ZrC,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,thermal_conductivity, ,W/(m K),,,,,,
+W-ZrC,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,Youngs_modulus, ,GPa,,,,,
+W-ZrC,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,sigma_f_prime, ,MPa,,,,,
+W-ZrC,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,b, ,dimensionless,,,,,
+W-ZrC,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,epsilon_f_prime, ,dimensionless,,,,,
+W-ZrC,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,c, ,dimensionless,,,,,
+W-Y2O3,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,thermal_conductivity, ,W/(m K),,,,,,
+W-Y2O3,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,Youngs_modulus, ,GPa,,,,,
+W-Y2O3,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,sigma_f_prime, ,MPa,,,,,
+W-Y2O3,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,b, ,dimensionless,,,,,
+W-Y2O3,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,epsilon_f_prime, ,dimensionless,,,,,
+W-Y2O3,20,REPLACE_WITH_COMPOSITION_AND_PROCESS,c, ,dimensionless,,,,,

@@ -1,0 +1,22 @@
+contrast,fixed_thickness_mm,fixed_cooling_percent,fixed_heat_flux_MW_m2,delta_peak_surface_C,delta_peak_stress_proxy_MPa
+4.7 minus 2.0 MW/m² heat flux,2,40,,314.5087642,56.32349238
+4.7 minus 2.0 MW/m² heat flux,2,60,,220.9809184,51.85309942
+4.7 minus 2.0 MW/m² heat flux,2,80,,173.9815308,49.31975427
+4.7 minus 2.0 MW/m² heat flux,3,40,,337.3189147,85.16243542
+4.7 minus 2.0 MW/m² heat flux,3,60,,242.0786036,78.51954627
+4.7 minus 2.0 MW/m² heat flux,3,80,,194.1051583,74.75076587
+4.7 minus 2.0 MW/m² heat flux,4,40,,360.4892123,114.4402131
+4.7 minus 2.0 MW/m² heat flux,4,60,,263.5714028,105.6674346
+4.7 minus 2.0 MW/m² heat flux,4,80,,214.6414176,100.6845641
+80 minus 40 percent cooling h multiplier,2,,2,-101.5786777,-1.999427115
+80 minus 40 percent cooling h multiplier,3,,2,-102.3615426,-2.991252249
+80 minus 40 percent cooling h multiplier,4,,2,-103.1400804,-3.977804839
+80 minus 40 percent cooling h multiplier,2,,4.7,-242.1059111,-9.00316523
+80 minus 40 percent cooling h multiplier,3,,4.7,-245.5752991,-13.4029218
+80 minus 40 percent cooling h multiplier,4,,4.7,-248.9878752,-17.73345383
+4 minus 2 mm thickness,,40,2,26.74820366,33.84215857
+4 minus 2 mm thickness,,60,2,25.72589714,32.54683672
+4 minus 2 mm thickness,,80,2,25.18680096,31.86378084
+4 minus 2 mm thickness,,40,4.7,72.72865184,91.95887931
+4 minus 2 mm thickness,,60,4.7,68.31638151,86.36117191
+4 minus 2 mm thickness,,80,4.7,65.84668777,83.22859071

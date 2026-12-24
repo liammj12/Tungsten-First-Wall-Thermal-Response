@@ -1,0 +1,17 @@
+# Python bytecode and environments
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+.vscode/.ropeproject/
+
+# Model output data: preserve selected validation datasets explicitly if needed
+tokamak_output/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/

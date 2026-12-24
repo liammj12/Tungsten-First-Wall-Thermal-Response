@@ -1,0 +1,361 @@
+FUSION-SIM-THICKNESS — RESEARCH JOURNAL, MODEL NOTES AND DEVELOPMENT LOG
+Version: Research v4
+Date prepared: 19 November 2026
+
+======================================================================
+1. PROJECT PURPOSE AND RESEARCH QUESTION
+======================================================================
+
+The project is a self-directed computational research effort focused on fusion plasma-facing materials, especially tungsten-based first-wall materials. One central purpose is to learn the underlying physics and computational methods well enough to discuss the work honestly with experienced plasma-physics, materials-science, nuclear-engineering and fusion-engineering researchers. Potential contribution to fusion and climate-relevant energy research is an aspiration, but learning, transparent modelling and expert feedback are also core objectives.
+
+Revised research question:
+
+“Can microstructural strengthening extend the useful operating life of tungsten plasma-facing material by improving resistance to thermal fatigue and recrystallization under representative heat and irradiation loads, without unacceptable penalties in thermal conductivity, erosion, plasma interaction, fuel retention or manufacturability?”
+
+This is a multi-objective question. “Useful operating life” cannot be represented by one fatigue number if another failure mechanism (erosion, irradiation embrittlement, cracking, delamination, coolant degradation, tritium retention or unacceptable heat transfer) becomes limiting first.
+
+Recommended measured/modelled outcome vector:
+
+  {maximum surface temperature,
+   maximum/backside temperature,
+   thermal gradient,
+   thermal stress/strain history,
+   CMB fatigue life/damage,
+   recrystallized fraction/depth,
+   DPA and property degradation,
+   sputtering/erosion recession,
+   thermal conductivity,
+   fuel retention/plasma contamination,
+   cost/manufacturability}
+
+The comparison should be a Pareto-style engineering comparison, not merely “which material has the largest predicted life?”
+
+======================================================================
+2. ZIP AUDIT AND SOURCE MATERIALS RECEIVED
+======================================================================
+
+The uploaded archive was opened with Python's zipfile module. The ZIP integrity/CRC test passed (testzip returned no corrupt entry). All 53 archive entries were extracted and inspected. The meaningful files include:
+
+  config.py, main.py, materials.py, plasma.py, wall.py, simulation.py,
+  physics.py, tokamak_config.py, README.md, MODEL_ASSUMPTIONS.md,
+  REFERENCES.md, requirements.txt, .vscode/settings.json,
+  three JSON experiment result files (EXP-001 through EXP-003),
+  historical manual experiment CSV and XLSX logs,
+  fifteen plot PNGs (five plots for each of the three experiment IDs),
+  and an empty parameter_sweep output directory.
+
+The Python source files and Markdown/text documents were read. The CSV was loaded and read; the XLSX workbook was opened with openpyxl and its sheet/headers/data were checked. The three JSON files were parsed and key result/config fields were inspected. The PNGs were retained as historical plot artifacts. Python bytecode caches for different Python versions were present in the ZIP; these are not source and were not copied into v4 because they are version-specific and can be stale.
+
+The original source files and historical outputs are preserved in the v4 folder under legacy/ and historical_data/. The v4 program is built as a separate project; the uploaded source archive is not overwritten.
+
+======================================================================
+3. DIRECT AUDIT FINDINGS IN THE UPLOADED V3 PROJECT
+======================================================================
+
+A. Wall underloading and the alpha-power expression
+
+The old plasma calculation used approximately:
+
+  P_alpha = 0.20 * P_fusion
+  P_first_wall = min(P_wall_design, P_alpha * (1 - f_radiation))
+  q_wall = P_first_wall / A_wall
+
+The v3 code reported approximately 488.5 MW, but that plasma-power number is not a valid baseline: its D–T reactivity table was too high near 10 keV by roughly an order of magnitude, and the profile factor 0.075 was tuned to recover an ITER-like output. v4 replaces the table with the Bosch–Hale fit and sets the profile factor to 1.0, which is an explicit uniform density/temperature assumption. The resulting fusion-power diagnostic is different and still not a reconstructed ITER discharge. The old number is shown here only to explain the v3 heat-flux calculation. With the old 25% radiation fraction applied to alpha power, approximately 73.3 MW remained. Spread over 600 m^2, this is:
+
+  q_average = 73.3 MW / 600 m^2 ~= 0.122 MW/m^2.
+
+Therefore, the formula proposed for the new code is essentially the formula that caused the old result. A blanket-wide 2 MW/m^2 load over 600 m^2 would require 1,200 MW, far more than the simplified alpha power budget. This arithmetic does not mean that a 2 MW/m^2 local panel load is unreasonable. ITER's 2 and 4.7 MW/m^2 values are local normal- and enhanced-heat-flux panel design classes; they are not a statement that every square metre of all 600 m^2 experiences the same peak simultaneously.
+
+v4 applies a prescribed local panel heat flux to a local 1 m^2 representative patch. It separately reports the alpha-based blanket average and the implied power if the local load were uniformly applied over 600 m^2. It does not claim that the local patch power is derived from alpha power. In reality local heat deposition depends on scrape-off-layer power, heat-flux width, magnetic field pitch/incidence, local surface geometry, radiation, charge exchange and the poloidal/toroidal position.
+
+B. Unweighted particle-to-wall power coupling
+
+The active v3 plasma solver counted a small number of representative particles hitting the separatrix boundary and converted their kinetic energies into watts per square metre. Those particles had no macro-particle weights and were not normalized to the physical plasma inventory. Their hit energy cannot define absolute first-wall heat flux. v4 retains the particle hit count as a diagnostic but removes it from the wall heating path.
+
+C. 400-second time-integration error
+
+The v3 wall solver computed dt_step = 400 / 2500 = 0.16 s, then set requested_dt = dt_step / n_steps = 0.16 / 2500 = 0.000064 s. The outer loop executed 2500 times, so the actual integrated time was only 0.16 s, not 400 s. The thermal evolution, recrystallization, DPA and erosion time bookkeeping therefore did not span the configured pulse duration.
+
+v4 introduces a separate wall_time_steps value and implicit finite-volume solver. It advances exactly 400 s of heating and then includes a separate 400 s cooldown to create a load/unload thermal history. The plasma-particle diagnostic window remains short and is logged separately. The 5 ms particle diagnostic must not be confused with the 400 s wall pulse.
+
+D. Radius handling
+
+The uploaded active plasma.py still contained an upper radial clamp new_r = clip(new_r, 0, 1.35*a). v4 removes the arbitrary outer-radius cap. A negative signed radial step is represented by |r| and a pi shift in poloidal angle; simply clipping r to zero would spuriously accumulate particles on axis. Particles reaching r>=a are recorded as edge losses. The particle model remains a reduced axisymmetric transport diagnostic, not a full guiding-centre/orbit calculation.
+
+E. Lifetime cap and misleading fallback values
+
+Changing max_reported_lifetime_years to a huge number does not fix the scientific problem: old candidate lifetime values still included arbitrary failure-mode candidates and unvalidated damage equations. v4 removes the maximum lifetime parameter and returns lifetime=None unless the necessary failure mechanisms are supported. None means “not computed”, not zero and not infinite. A huge numerical value must never be used as a substitute for missing physics.
+
+F. Erosion
+
+The v3 erosion law divided a value already expressed in MW/m^2 by 1e6, then raised it to a fractional exponent. It had no physically defined ion energy distribution, incident ion flux, target-specific sputtering yield or redeposition. The resulting recession was many orders below any defensible value. v4 replaces that proxy with the dimensional relation:
+
+  dh/dt = Y * Gamma_i * M_target / (rho * N_A)
+  Gamma_i = q_i / E_i.
+
+q_i is the ion-carried heat flux, not total wall heat flux. Y must be atoms sputtered per incident ion for the correct species, energy, angle and surface state. Composite materials also need their correct target mean atomic molar mass and density. Until those quantities exist, erosion is unavailable.
+
+G. DPA
+
+The v3 DPA law was made proportional to wall heat flux. That is not a neutron displacement damage model. v4 uses the correct structure:
+
+  dD/dt = sum_g [Phi_g * sigma_d,g]
+  D(t) = integral(dD/dt) dt.
+
+For continuous neutron energy, integrate neutron flux spectrum times the material-specific displacement cross-section over energy. A convention (NRT or arc-dpa) and threshold displacement energy must be identified. These data are not in the uploaded project, so DPA is not calculated and no heat-flux-based proxy degrades material properties.
+
+H. Fatigue
+
+The old code used an incomplete Manson-Coffin-like plastic-strain expression and estimated strain from stress/E with an arbitrary plastic correction. It had no coherent total-strain constitutive calculation. v4 implements the complete CMB equation:
+
+  Delta epsilon / 2 = (sigma_f_prime/E)*(2*Nf)^b
+                      + epsilon_f_prime*(2*Nf)^c.
+
+The numerical solver returns cycles Nf from total strain amplitude and four material parameters. However the input project did not contain a verified, compatible set of sigma_f_prime, b, epsilon_f_prime and c for the actual W grade/process/temperature/irradiation state. The solver is present and unit-tested; the coefficients remain blank and fatigue life remains unavailable. Plastic-strain-only data cannot automatically be treated as a full total-strain CMB fit.
+
+The strain bookkeeping implemented in v4 is epsilon_total = epsilon_thermal + epsilon_elastic + epsilon_plastic. At present the stress/strain result is an elastic-only scalar proxy; the plastic term is zero only as a stated trial assumption. The CMB model is not permitted to consume this proxy by default. A qualified 2-D/3-D elastoplastic model or measured local strain history is needed before using it as a fatigue input.
+
+I. Plasma fusion-reactivity diagnostic
+
+A second independent problem was found during the deeper review: the v3 lookup table gave approximately 1.1e-21 m^3/s at 10 keV, whereas the Bosch–Hale D-T value is about 1.136e-22 m^3/s. This inflated fusion power and was partly hidden by a fitted profile multiplier of 0.075. v4 now uses the Bosch–Hale Maxwellian D-T fit (valid for 0.2–100 keV) and defaults the profile multiplier to 1.0, explicitly assuming uniform ion density and temperature. This is not a profile-resolved reactor prediction; a realistic calculation requires spatial integration of n_D*n_T*<sigma v>(T_i). H98 is not calculated because there is no simulated/observed energy confinement time.
+
+J. Thermal stress
+
+The old expression sigma = E*alpha*DeltaT/(1-nu) is a constrained thermoelastic scaling, not intrinsically meaningless, but it is not a realistic stress solution for a layered first-wall finger. v4 keeps the scalar form as an explicit restraint-factor proxy and removes the arbitrary 3x-yield clip. There is no yield cap until grade-specific yield/flow data and a constitutive law exist. The multilayer structure, channels, bond, substrate, residual stress, geometry and 3-D stress tensor are not modelled.
+
+K. Recrystallization
+
+The arbitrary rate expression in v3 has been replaced by a modified JMAK tracker:
+
+  X = 1 - exp[-b(T)*(t - t_inc(T))^n], for t > t_inc.
+
+A published table for a specific commercially manufactured sintered and bi-directionally forged tungsten product under high-flux hydrogen plasma is included for 1200–1450 C. The non-isothermal implementation uses cumulative temperature-dose and fixed reference n=1.4; it is clearly labelled approximate. It is not universal tungsten kinetics. No JMAK constants are transferred to W-ZrC or W-Y2O3.
+
+L. Material data / terminology
+
+The v3 material objects contained assumed differences in conductivity, modulus, yield strength, fatigue coefficients, erosion factors, damage coefficients and recrystallization resistance. These differences were not linked to a specific and traceable grade/process data set. v4 does not claim those advantages. It uses a shared baseline W thermophysical curve for the three displayed candidates until candidate-specific properties are supplied. As a consequence, their thermal outputs should match under matched load and seed; that is intentional.
+
+Use “carbide-dispersion-strengthened tungsten (W–0.5 wt.% ZrC)” and “oxide-dispersion-strengthened tungsten (W–Y2O3)”. “Precipitation-hardened tungsten” should be used only if microscopy and materials literature support precipitation hardening as the mechanism. Specify W processing route before referring to “hardened” or “conventional” W as a unique material.
+
+M. Duplicate/orphan engine files
+
+The active v3 application imported config.py, plasma.py, wall.py and simulation.py. physics.py and tokamak_config.py were alternate/duplicate files and were not imported by the active path. The archived physics.py also contained a class/method indentation problem around TokamakField.components() and a D-T reactivity table length mismatch. They are preserved as a legacy source snapshot and are not used by v4.
+
+M. Logging and statistics
+
+The v3 appending logic did not robustly check changed CSV/XLSX column schemas. v4 fails loudly on CSV schema drift. Historical outputs are stored separately. The old Monte-Carlo replicate count of 2 is not adequate for a defensible uncertainty analysis. v4 exposes a configurable replicate count, but the default sweep uses one replicate because stochastic event rates are zero. With no events, additional seeds do not change wall thermal loading. Once an evidence-based event model is enabled, 30–100 seeds is a reasonable early range, depending runtime; parameter uncertainty still requires separate propagation.
+
+======================================================================
+4. WHAT V4 CURRENTLY DOES — AND DOES NOT — CLAIM
+======================================================================
+
+Implemented:
+- Reproducible, short-window particle diagnostic with no artificial outer radial clip, geometric axis reflection, timestep-scaled radial diffusivity and a simple Ornstein-Uhlenbeck parallel-velocity relaxation closure.
+- Bosch–Hale Maxwellian D-T reactivity and fusion-power context, with an explicit uniform-profile default factor; no H98 is reported because no actual confinement time is simulated.
+- Prescribed local surface heat flux (default 2 MW/m^2; user can select 4.7 MW/m^2).
+- Local patch power/area accounting and a separate blanket-wide alpha-power comparison.
+- 1-D graded finite-volume conduction through a W-like slab.
+- Implicit time integration through exactly 400 s of heating and 400 s of cooldown, with temperature-dependent properties iterated by Picard updates.
+- Optional millisecond heat-event substepping; event rates default to zero because the original rates are not independently justified.
+- Backside convective cooling boundary.
+- Energy balance accounting and exported thermal histories.
+- Temperature-dependent W thermal conductivity and heat capacity from a documented reference correlation.
+- Constrained scalar thermoelastic stress proxy and separated strain terms.
+- Complete CMB equation solver (coefficients not populated).
+- Modified JMAK model with a specific published data table and non-isothermal approximation.
+- DPA and sputtering equation interfaces with tests; outputs unavailable without input datasets.
+- Matched random seed across material candidates for fair comparisons.
+- Parameter sweep runner for local heat flux, slab thickness and cooling-coefficient multiplier.
+
+Not implemented/qualified:
+- Full MHD equilibrium, gyrokinetics, realistic guiding-centre orbit equations, SOLPS-ITER/EIRENE edge plasma simulation, validated turbulence transport or local 2-D heat flux maps.
+- Actual tungsten/copper/CuCrZr first-wall multilayer, coolant channels/flow/pressure, thermal contacts, substrate and component geometry.
+- Thermoelastic/plastic 2-D/3-D FEA, creep, crack nucleation/growth, delamination or residual stress.
+- Grade-specific W-ZrC/W-Y2O3 property curves or strength/ductility/thermal-conductivity data.
+- Validated CMB material coefficients or a local total-strain history fit.
+- Neutron transport spectrum, material-specific displacement cross sections and damage evolution.
+- Ion species/energy/angle distribution, sputtering/redeposition and fuel retention.
+- Experimental qualification against ITER, WEST, JET or dedicated high-heat-flux tests.
+- Total lifetime prediction or component design qualification.
+
+======================================================================
+5. NUMERICAL VERIFICATION DONE IN V4
+======================================================================
+
+Automated tests cover:
+- CMB root solution by generating a strain amplitude from known coefficients and recovering the known cycle count.
+- CMB no-coefficient path returns None.
+- JMAK constant-temperature reference behaviour at 1350 C.
+- JMAK refuses to extrapolate below the supported source-temperature interval.
+- Groupwise DPA dimensional calculation.
+- Physical sputtering recession units and formula.
+- Full 400 s heating and separate 400 s cooldown.
+- Wall energy balance.
+- Matched stochastic event schedule across materials.
+- Identical thermal response where candidate-specific property data are intentionally identical.
+
+Initial convergence check, 3 mm W-like patch, q=2 MW/m^2, no transients, 400 s heat plus 400 s cooldown:
+
+  Layers  Time steps/phase  Peak surface C  Peak back C  Max stress proxy MPa
+  52      5,000             241.471172      201.855899   48.270709
+  52      10,000            241.471172      201.855899   48.270709
+  52      20,000            241.471172      201.855899   48.270709
+  40      20,000            241.427159      201.812920   48.269450
+  64      20,000            241.487967      201.872300   48.271189
+
+The no-transient calculation is stable to within around 0.06 C in this tested mesh range. Relative energy-balance residual was below 3e-6 in these checks.
+
+One 1 ms, 20 MW/m^2 transient test, 5,000 base steps/phase:
+
+  Layers  Peak surface C  Peak stress proxy MPa  Relative energy residual
+  40      273.73220       87.63273               3.408e-6
+  52      273.76473       87.62000               3.409e-6
+  64      273.77829       87.61654               3.409e-6
+
+This demonstrates numerical stability for that 1-D test input, not validation of actual transient physics. The transient occurrence rate and exact surface load profile remain experiment inputs to be sourced, and the 1-D slab does not reproduce a real component.
+
+Default 3 mm, 60%-cooling, 2 MW/m^2 local patch, no transients:
+
+  At 52 layers and 20,000 time steps per phase, expected model peak surface temperature is about 241.5 C, peak backside temperature about 201.9 C, and peak scalar stress proxy about 48.3 MPa. The default W, W-ZrC and W-Y2O3 runs are equal by construction pending material-specific data.
+
+The tests establish code and numerical consistency for the present equations. They are not experimental validation or uncertainty quantification.
+
+======================================================================
+6. NEXT RESEARCH STEPS — PRIORITY ORDER
+======================================================================
+
+1. Freeze v4 and the exact default config. Put the code under Git version control and tag this version. Do not continuously alter a model while collecting a dataset without versioning every run.
+
+2. Define the experimental matrix before generating many output rows. Start with local normal first-wall 2 MW/m^2 and enhanced first-wall 4.7 MW/m^2 cases. Keep divertor benchmark loads (e.g. 10 and 20 MW/m^2 qualification-type cases) in a separate component/benchmark category; do not call them first-wall loads. Decide whether heating 400 s and cooling 400 s represent the scenario you want to compare, and source the duty cycle/pulse schedule.
+
+3. Specify exact materials:
+   - Baseline W grade, purity, manufacturing route, forging/rolling/cold-work, stress-relief and annealing state, grain size, texture and specimen orientation.
+   - W–0.5 wt.% ZrC: exact chemistry, particle fraction/distribution, processing route, grain size and heat treatment.
+   - W–Y2O3: exact oxide fraction, particle size/distribution and processing route.
+   Without those, “W”, “W-ZrC” and “W-Y2O3” are categories, not fully defined test materials.
+
+4. Build a parameter provenance register for every property: source DOI/page/table, units, grade/processing, temperature range, irradiation state, test method, uncertainty and whether measured, fitted, calibrated or assumed.
+
+5. Obtain complete total-strain fatigue curves for each material at relevant temperatures and (if possible) irradiation states. Fit CMB coefficients and publish residuals/confidence intervals. Do not infer Basquin coefficients from an unrelated plastic-strain curve alone.
+
+6. Obtain neutron spectra and material-specific damage cross-sections (state NRT/arc-dpa and threshold displacement energy) from neutronics/transport calculations or published data. Until then DPA remains unavailable.
+
+7. Obtain ion flux/energy/angle distributions and appropriate species/material sputtering yield curves; include redeposition and evolving surface composition if possible. Do not substitute total heat flux for ion heat flux.
+
+8. Decide how to validate the thermal slab: analytical 1-D conduction benchmarks, a boundary-condition/geometry comparison against a trusted finite-element or thermal-hydraulic code, and then high-heat-flux test data. A homogeneous slab can only be a preliminary model.
+
+9. Replace the scalar thermal stress proxy with a model that includes the W armour, interlayer, heat sink, substrate, cooling channels, interface contact, realistic geometry, mechanical boundary conditions and temperature-dependent elastic/plastic properties. A 2-D/3-D thermo-mechanical FEA may be needed. Ask an expert which data and geometry are available before building it.
+
+10. Run 30–100 random seeds per scenario as an initial stochastic uncertainty study. Report mean, median, standard deviation and percentile intervals. Then propagate material-property uncertainty separately; more random seeds do not fix uncertain physical coefficients.
+
+11. Hold out some experimental/benchmark data from calibration. Calibrate on one data set and predict another. Report errors and where the model fails.
+
+12. Compare with tests or operating data from facilities such as WEST, JET and dedicated high-heat-flux facilities when relevant and accessible. Make sure the specimen/geometry/loading are sufficiently comparable.
+
+13. Write conclusions only for metrics that are actually supported. It is reasonable for the paper to conclude that a metric is unresolved because the needed property data are unavailable. That is stronger than reporting a made-up lifetime.
+
+======================================================================
+7. NOTES FOR DISCUSSION WITH EXPERTS
+======================================================================
+
+Questions worth bringing to a first meeting:
+
+- What is the closest defensible surrogate for a real ITER W first-wall finger if only a 1-D model is available?
+- Which local wall heat-flux history should be treated as representative, and how should power partition between radiation, SOL particles, charge exchange and other channels be represented?
+- Which tungsten grade/process is appropriate as the baseline (forged, rolled, stress-relieved, recrystallized etc.)?
+- Are there published full total-strain fatigue datasets suitable for fitting all four CMB coefficients for the chosen grade and temperature range?
+- Which W–ZrC and W–Y2O3 compositions and processing routes have the strongest comparable thermal-fatigue data?
+- How should non-isothermal JMAK kinetics be validated, and do the published isothermal fits apply to our chosen material state?
+- Which neutron spectrum and DPA convention (NRT vs arc-dpa) should be used? What displacement threshold is appropriate for each constituent?
+- Which sputtering yield model/data set is best for the mixed D/He impurity plasma and what should be assumed about redeposition?
+- Which failure mode should define “useful operating life”: crack initiation, through-thickness crack, allowable erosion depth, delamination, thermal limit or an agreed combination?
+- What benchmark experiment could falsify the model most efficiently?
+
+The goal of the expert conversation is not to present a polished simulation as proven. It is to show the source code, equations, assumptions, verification checks, known gaps, and ask for criticism of the most consequential assumptions.
+
+======================================================================
+8. TERMINOLOGY AND WRITING GUIDANCE
+======================================================================
+
+Preferred technical terms:
+- “carbide-dispersion-strengthened tungsten (W–0.5 wt.% ZrC)”
+- “oxide-dispersion-strengthened tungsten (W–Y2O3)”
+- “microstructurally strengthened tungsten-based materials”
+- “plasma-facing component (PFC)” or “first-wall armour”
+- “prescribed local surface heat-flux boundary condition”
+- “reduced-order thermoelastic stress proxy”
+- “full Coffin–Manson–Basquin strain-life relation”
+- “modified Johnson–Mehl–Avrami–Kolmogorov (JMAK) recrystallization kinetics”
+- “displacements per atom (DPA)” and state NRT or arc-dpa convention
+- “physical sputtering yield” and “redeposition”
+
+Avoid claims such as “the model proves W-ZrC lasts twice as long” or “the simulation predicts the ITER first-wall lifetime” unless supported by validation data for the actual material and component.
+
+======================================================================
+9. DEVELOPMENT LOG
+======================================================================
+
+Initial uploaded project (v3):
+- A reduced-order tokamak/plasma model coupled to a 1-D wall model.
+- Material candidates: conventional W, W–0.5 wt.% ZrC and W–Y2O3.
+- Manual experiment logging to CSV/XLSX/JSON and plot output.
+- Existing historical output contains nine material rows (three EXP IDs × three materials) in a 50-column CSV, and a 10-row/50-column Excel sheet.
+- The historical rows show the old heat flux near 0.122 MW/m^2, low temperatures, arbitrary DPA/erosion values and lifetime caps; they are not valid v4 data.
+
+v4 changes:
+- Project was rebuilt in a separate folder; the old source/logs/plots were retained under legacy and historical_data.
+- Removed arbitrary upper radial clipping while retaining r>=0 reflection and wall-loss detection.
+- Removed unweighted particle-hit energy as absolute wall heat loading.
+- Split local panel load from global alpha/blanket power accounting.
+- Replaced explicit, mis-timed wall integration with an implicit, graded finite-volume method and exact 400 s heating.
+- Added a separate cooldown period to form a complete thermal load/unload trace.
+- Removed fake lifetime cap and do not output a scalar lifetime when failure mechanisms are unavailable.
+- Replaced erosion and DPA proxy formulae with unit-explicit physical interfaces; unavailable unless their required source data are supplied.
+- Added full CMB solver, but no coefficient set is fabricated.
+- Added JMAK tracking using a specific literature table and non-isothermal approximation; not transferable to candidate alloys.
+- Replaced unsupported material property differences with shared W baseline property curves until actual alloy data exist.
+- Added common random numbers for material comparison so all candidate materials receive the same stochastic realization.
+- Added schema-safe CSV writes, per-run JSON/config and full time-history files.
+
+Key principle for the next development stage:
+
+MAKE EVERY EQUATION EARN ITS PLACE. MAKE EVERY PARAMETER HAVE A PROVENANCE. MAKE EVERY OUTPUT SURVIVE AN ATTACK.
+
+Do not tune numbers just to match ITER. Derive -> implement -> predict -> compare with independent evidence -> quantify error. Keep the goal of learning from experienced researchers visible throughout the project.
+
+======================================================================
+10. END-OF-DOCUMENT LIMITATION STATEMENT FOR FUTURE PAPERS
+======================================================================
+
+The current v4 framework is a reduced-order numerical model that has been verified for internal consistency of its implemented 1-D thermal solver and constitutive helper functions. It is not experimentally validated as a model of an ITER first-wall component. Quantitative fatigue life, neutron irradiation damage, sputtering erosion and calendar lifetime are not reported because required grade-specific material coefficients, neutron spectra/displacement cross-sections, and ion/surface-interaction data are not yet available. The W–ZrC and W–Y2O3 candidates currently share baseline tungsten thermophysical properties and therefore cannot be ranked for performance. Conclusions should be limited to sensitivity and thermal-response trends of the prescribed local patch under stated assumptions until the missing data and component-level mechanics are supplied and validated.
+
+
+======================================================================
+APPENDIX A. DEEPER V4 AUDIT ADDENDUM — 19 NOVEMBER 2026
+======================================================================
+
+- Replaced the incorrect approximate D-T lookup table with the Bosch–Hale Maxwellian fit, including an in-range check and a regression test at 10 keV (1.136e-22 m^3/s). The legacy 488.5 MW output is not a reliable baseline because the old reactivity was overestimated and the profile factor was calibrated.
+- Changed the default fusion profile factor to 1.0, meaning uniform density and temperature. A future profile-resolved version must integrate n_D(r)n_T(r)<sigma v>(T_i(r)) over the plasma volume.
+- Removed the unsupported H98 proxy output; the code has an IPB98(y,2) scaling estimate but no actual confinement time to form an H98 ratio.
+- Corrected magnetic-axis reflection: r<0 is represented by -r and theta+pi, rather than clipping every negative step to r=0.
+- Changed random radial transport to explicit diffusivities with increments proportional to sqrt(dt). Replaced fixed-amplitude parallel-velocity noise with a simple Ornstein-Uhlenbeck update; its collision-frequency coefficient remains an approximate closure.
+- Added a parameter-sweep runner for prescribed local heat flux, slab thickness and cooling-coefficient multiplier. By default it runs one replicate and the W baseline only; repeated replicates are uninformative when stochastic event rates are zero.
+- Added nonlinear Picard iterations to update k(T) and cp(T) during each implicit thermal step rather than freezing properties at the previous time level. Added property-range checks for both reconstructed surface/back temperatures and cell temperatures.
+- Renamed edge population threshold counts so they are not presented as verified MHD instabilities. Particle survival fraction is labelled diagnostic-only.
+- Cooling percentage is a multiplier on the backside heat-transfer coefficient, not a literal fraction of heat removed.
+
+The v4 software remains appropriate for controlled sensitivity studies of its specified reduced-order 1-D thermal boundary-value problem. It is not yet a validated predictor of actual plasma-facing component lifetime or material ranking.
+
+
+APPENDIX B. RAINFLOW NUMERICAL-JITTER CORRECTION — 20 NOVEMBER 2026
+
+The first full-resolution default run exposed a rainflow post-processing defect: numerical fluctuations at the steady-temperature plateau were being interpreted as thousands of tiny strain reversals. The thermal solver's temperature variations were around 1e-11 C or less, not physical thermal cycles. The rainflow routine now has an explicit 1e-12 absolute-strain reversal tolerance. This is a numerical-resolution filter, not a material fatigue threshold. It is documented and covered by a regression test. Do not reduce it below the numerical noise floor without convergence evidence.
+
+
+APPENDIX C. FINAL DEFAULT-RUN VERIFICATION — 20 NOVEMBER 2026
+
+The final clean, full-resolution run was executed after the rainflow numerical-jitter correction. It generated RUN-20261120T034014Z for W, W-ZrC and W-Y2O3. Each case used q_local=2.0 MW/m^2, 3.0 mm thickness, cooling multiplier 0.60, 52 finite-volume cells, 20,000 equal base steps during the 400 s heating phase and 20,000 during the separate 400 s cooldown. Event rates were zero. Each material history has 40,000 rows and ends at 800.0 s.
+
+All cases returned T_surface,max=241.4712 C, T_back,max=201.8559 C, thermoelastic stress proxy=48.2707 MPa, mean applied heat flux=2.0000000000003 MW/m^2, and relative wall energy-balance residual=3.713e-13. Rainflow now identifies one equivalent full heat/cool cycle (two half-cycle ranges), not thousands of numerical reversals. CMB fatigue, DPA, sputtering erosion, recrystallization and calendar lifetime remain unavailable for the reasons documented above. The three material outputs match by design because all three currently share the same baseline-W thermal properties; no material ranking can be inferred.
+
+Final automated test suite: 14 tests passing. This verifies the code paths and internal consistency checks currently implemented, not the physical accuracy of a full tokamak or actual first-wall component.

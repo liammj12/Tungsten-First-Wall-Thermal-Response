@@ -1,0 +1,169 @@
+{
+  "dataset": "Full factorial tungsten thermal-response sweep",
+  "sweep_id": "SWEEP-20261221T224103Z",
+  "rows": 18,
+  "factorial_design": {
+    "heat_flux_MW_m2": [
+      2.0,
+      4.7
+    ],
+    "thickness_mm": [
+      2.0,
+      3.0,
+      4.0
+    ],
+    "cooling_h_multiplier_percent": [
+      40.0,
+      60.0,
+      80.0
+    ]
+  },
+  "unique_factor_combinations": 18,
+  "duplicate_factor_combinations": 0,
+  "replicates_per_cell": 1,
+  "seed": 20261213,
+  "stochastic_transient_events": 0,
+  "disruption_events": 0,
+  "heating_duration_s": 400.0,
+  "cooldown_duration_s": 400.0,
+  "total_thermal_time_s": 800.0,
+  "patch_area_m2": 1.0,
+  "material": "W",
+  "responses": {
+    "peak_surface_temp_C": {
+      "label": "Peak surface temperature (\u00b0C)",
+      "min": 194.77980334298837,
+      "max": 683.5958970701347,
+      "mean": 381.84105983536506,
+      "marginal_means": {
+        "heat_flux_MW_m2": {
+          "2.0": 252.85906413746508,
+          "4.7": 510.8230555332652
+        },
+        "thickness_mm": {
+          "2.0": 358.1773279740371,
+          "3.0": 381.7430864131002,
+          "4.0": 405.60276511895813
+        },
+        "cooling_h_multiplier_percent": {
+          "40.0": 478.43591904771955,
+          "60.0": 362.6095724401204,
+          "80.0": 304.4776880182554
+        }
+      }
+    },
+    "mean_surface_temp_C": {
+      "label": "Time-mean surface temperature (\u00b0C)",
+      "min": 132.38922180354487,
+      "max": 376.7506930438345,
+      "mean": 225.91009877725733,
+      "marginal_means": {
+        "heat_flux_MW_m2": {
+          "2.0": 161.42595452223946,
+          "4.7": 290.39424303227526
+        },
+        "thickness_mm": {
+          "2.0": 214.08467473128687,
+          "3.0": 225.8620608098954,
+          "4.0": 237.7835607905898
+        },
+        "cooling_h_multiplier_percent": {
+          "40.0": 274.2010753487025,
+          "60.0": 216.29596028125567,
+          "80.0": 187.23326070181392
+        }
+      }
+    },
+    "peak_back_temp_C": {
+      "label": "Peak backside temperature (\u00b0C)",
+      "min": 168.0730493695454,
+      "max": 537.2589481204027,
+      "mean": 309.26127202252593,
+      "marginal_means": {
+        "heat_flux_MW_m2": {
+          "2.0": 212.95737536187312,
+          "4.7": 405.5651686831787
+        },
+        "thickness_mm": {
+          "2.0": 310.15566282994456,
+          "3.0": 309.26127202249853,
+          "4.0": 308.3668812151346
+        },
+        "cooling_h_multiplier_percent": {
+          "40.0": 402.174930989901,
+          "60.0": 290.67511017750076,
+          "80.0": 234.93377490017602
+        }
+      }
+    },
+    "peak_thermal_stress_proxy_MPa": {
+      "label": "Peak scalar stress proxy (MPa)",
+      "min": 31.367859397615508,
+      "max": 181.6496582041379,
+      "mean": 88.43755333015211,
+      "marginal_means": {
+        "heat_flux_MW_m2": {
+          "2.0": 48.61970302468189,
+          "4.7": 128.25540363562234
+        },
+        "thickness_mm": {
+          "2.0": 58.51379151363589,
+          "3.0": 88.31817395449934,
+          "4.0": 118.48069452232112
+        },
+        "cooling_h_multiplier_percent": {
+          "40.0": 92.92304926222477,
+          "60.0": 87.65123231044566,
+          "80.0": 84.73837841778591
+        }
+      }
+    }
+  },
+  "max_energy_balance_relative_error": 3.735325836122618e-13,
+  "max_abs_energy_residual_J": 0.0006472680559932,
+  "all_thermal_property_range_ok": true,
+  "any_temperature_screen_fail": false,
+  "all_fatigue_uncomputed": true,
+  "all_erosion_uncomputed": true,
+  "all_dpa_uncomputed": true,
+  "all_lifetimes_uncomputed": true,
+  "all_recrystallization_below_fit_range": true,
+  "extrema": {
+    "peak_surface_temp_C": {
+      "min": {
+        "value": 194.77980334298837,
+        "heat_flux_MW_m2": 2.0,
+        "thickness_mm": 2.0,
+        "cooling_h_multiplier_percent": 80.0
+      },
+      "max": {
+        "value": 683.5958970701347,
+        "heat_flux_MW_m2": 4.7,
+        "thickness_mm": 4.0,
+        "cooling_h_multiplier_percent": 40.0
+      }
+    },
+    "peak_thermal_stress_proxy_MPa": {
+      "min": {
+        "value": 31.367859397615508,
+        "heat_flux_MW_m2": 2.0,
+        "thickness_mm": 2.0,
+        "cooling_h_multiplier_percent": 80.0
+      },
+      "max": {
+        "value": 181.6496582041379,
+        "heat_flux_MW_m2": 4.7,
+        "thickness_mm": 4.0,
+        "cooling_h_multiplier_percent": 40.0
+      }
+    }
+  },
+  "baseline_row": {
+    "peak_surface_temp_C": 241.4711721356646,
+    "mean_surface_temp_C": 155.7328940744746,
+    "peak_back_temp_C": 201.8558992590045,
+    "peak_thermal_stress_proxy_MPa": 48.27070887494238,
+    "wall_energy_balance_relative_error": 3.735325836122618e-13
+  },
+  "plasma_context_constant_across_sweep": true
+}

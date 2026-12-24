@@ -1,0 +1,5 @@
+material,energy_group,energy_low_eV,energy_high_eV,group_flux_m-2_s-1,displacement_cross_section_m2,displacement_model,threshold_displacement_energy_eV,source_doi_or_url,notes
+W,1,,,,,NRT_or_arc_dpa,,,
+W,2,,,,,NRT_or_arc_dpa,,,
+W-ZrC,1,,,,,NRT_or_arc_dpa,,,
+W-Y2O3,1,,,,,NRT_or_arc_dpa,,,
